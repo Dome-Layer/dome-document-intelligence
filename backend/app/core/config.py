@@ -55,5 +55,15 @@ class Settings(BaseSettings):
                 )
         return self
 
+    @model_validator(mode="after")
+    def validate_dev_bypass_auth(self) -> "Settings":
+        # Local development only: refuse to start anywhere else with it on.
+        if self.dev_bypass_auth and self.environment != "development":
+            raise ValueError(
+                "DEV_BYPASS_AUTH must not be true outside environment=development "
+                f"(got environment={self.environment!r})"
+            )
+        return self
+
 
 settings = Settings()

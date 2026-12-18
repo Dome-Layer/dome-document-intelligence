@@ -1,3 +1,4 @@
+import hmac
 from typing import Optional
 
 from dome_core.auth import AuthError, make_supabase_fallback, verify_jwt
@@ -38,10 +39,12 @@ async def get_current_user(
     JWKS-infrastructure failure) OR an ``X-Service-Key`` matching
     AGENT_FLOW_SERVICE_KEY (the P5 agent-flow shim), in which case there is no user
     and None is returned. When DEV_BYPASS_AUTH=true in .env, validation is skipped
-    and a fixed dev user ID is returned. Never set in production.
+    and a fixed dev user ID is returned; settings refuse that outside development.
     """
     if x_service_key:
-        if settings.agent_flow_service_key and x_service_key == settings.agent_flow_service_key:
+        if settings.agent_flow_service_key and hmac.compare_digest(
+            x_service_key.encode(), settings.agent_flow_service_key.encode()
+        ):
             return None
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid service key")
 
